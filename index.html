@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JevBench Explorer — the day a 4B open model took #1</title>
+<style>
+:root{
+  --bg:#fafaf7; --ink:#17181a; --muted:#6b6f76; --line:#e4e2dc; --accent:#c2410c; --accent2:#1d4ed8; --chip:#f0efeb;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Inter","Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+.wrap{max-width:1060px;margin:0 auto;padding:0 24px 80px}
+header{padding:64px 0 36px;border-bottom:1px solid var(--line)}
+.kicker{font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:14px}
+h1{font-size:clamp(30px,5vw,46px);font-weight:700;letter-spacing:-0.02em;line-height:1.08;max-width:820px}
+h1 em{font-style:normal;color:var(--accent)}
+.lede{margin-top:16px;font-size:17px;color:var(--muted);max-width:720px}
+.meta-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.chip{background:var(--chip);border:1px solid var(--line);font-size:12px;padding:5px 11px;border-radius:999px;color:var(--muted)}
+.chip b{color:var(--ink);font-weight:600}
+h2{font-size:22px;font-weight:700;letter-spacing:-0.01em;margin:44px 0 8px}
+p.note{color:var(--muted);font-size:14px;max-width:760px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 14px;align-items:center}
+input[type=search]{font:inherit;font-size:14px;padding:9px 13px;border:1px solid var(--line);border-radius:8px;background:#fff;min-width:240px}
+input[type=search]:focus{outline:2px solid var(--accent2);outline-offset:-1px;border-color:transparent}
+select{font:inherit;font-size:14px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+th{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 10px;border-bottom:2px solid var(--ink);cursor:pointer;user-select:none;white-space:nowrap}
+th .arr{color:var(--accent)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:hover td{background:#f4f3ef}
+.rank{color:var(--muted);width:34px}
+.name{font-weight:600;white-space:nowrap}
+.name .tag{display:inline-block;font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;border-radius:4px;padding:1px 6px;margin-left:8px;vertical-align:1px}
+.tag.open{background:#dcfce7;color:#166534}
+.tag.api{background:#e0e7ff;color:#3730a3}
+.tag.new{background:#fef3c7;color:#92400e}
+.cap-bar{position:relative;height:8px;background:var(--chip);border-radius:4px;min-width:120px}
+.cap-fill{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:4px}
+tr.first .cap-fill{background:var(--accent)}
+.cap-num{display:inline-block;min-width:42px;font-variant-numeric:tabular-nums}
+.cost{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.story{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:18px 20px;background:#fff}
+.card b{display:block;font-size:26px;letter-spacing:-0.02em}
+.card span{font-size:13px;color:var(--muted)}
+footer{margin-top:56px;border-top:1px solid var(--line);padding-top:20px;font-size:13px;color:var(--muted)}
+footer a{color:var(--accent2)}
+.count{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="kicker">JevBench v1.4.2 &middot; scored 24 Sep 2026 &middot; benchmarkheaven.com</div>
+  <h1>The day a <em>4B open model</em> took the #1 spot from a commercial API.</h1>
+  <p class="lede">JevBench tests Jev-class decision models: a state and a bounded rubric in, a typed answer out. The official score weights intelligence, calibration, speed and cost equally &mdash; and <b>decider-4b v2</b>, an Apache-2.0 model small enough to run on one GPU, scored 64.13 against TypeSafe's commercial Jev 1.13.0 at 63.29. Jev is still the raw-smarter system. It is no longer the best value.</p>
+  <div class="meta-row">
+    <span class="chip">protocol <b>jevbench::v1.4</b></span>
+    <span class="chip"><b>534</b> public + <b>308</b> sealed decisions</span>
+    <span class="chip">winner: <b>Mapika/decider-4b v2</b> &middot; Apache-2.0</span>
+  </div>
+</header>
+
+<div class="story">
+  <div class="card"><b>64.13</b><span>decider-4b v2 official JevBench Score &mdash; new #1, "4B open"</span></div>
+  <div class="card"><b>$0.020</b><span>per 1,000 decisions &mdash; half of Jev's $0.040</span></div>
+  <div class="card"><b>8.4 GB</b><span>of bf16 weights anyone can download and run</span></div>
+  <div class="card"><b>1 pass</b><span>per decision &mdash; no decoding, no parsing, options in, probabilities out</span></div>
+</div>
+
+<h2>Ranked Jev-class systems</h2>
+<p class="note">Inside the Jev-class limits: at most 2&times; Jev's cost and median latency. Sorted by capability (the average of intelligence and calibration). The official score adds speed and cost &mdash; which is how the 4B takes the crown while Jev stays the smartest.</p>
+<div class="controls">
+  <input type="search" id="q" placeholder="Search models...">
+  <select id="sort">
+    <option value="cap">Sort: capability</option>
+    <option value="cost">Sort: cost / 1k decisions</option>
+    <option value="intel">Sort: intelligence</option>
+    <option value="cal">Sort: calibration</option>
+  </select>
+  <span class="count" id="count"></span>
+</div>
+<table>
+  <thead><tr>
+    <th data-k="rank">#</th><th data-k="name">Model</th><th data-k="cap">Capability <span class="arr" id="arr-cap">&#9660;</span></th><th data-k="cost">Cost/1k</th><th data-k="intel">I</th><th data-k="cal">C</th>
+  </tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<h2>Outside the Jev-class limits</h2>
+<p class="note">General-purpose LLMs and other systems that miss a cost or latency limit, sorted by capability. GPT-6 Luna is far smarter &mdash; and 3.4&times; the cost and 2.3&times; the latency, so it does not belong to the class. Being #1 of a bounded class is the honest claim.</p>
+<div class="controls"><span class="count" id="count2"></span></div>
+<table>
+  <thead><tr><th></th><th>System</th><th>Capability</th><th>Cost/1k</th><th>Why outside</th></tr></thead>
+  <tbody id="rows2"></tbody>
+</table>
+
+<footer>
+  Data: <a href="https://benchmarkheaven.com/jev-models">benchmarkheaven.com/jev-models</a>, captured 25 Sep 2026 &middot; Announcement: <a href="https://x.com/bluecow009/status/2103326124835311700">@bluecow009 on X</a> &middot; Winner's weights: <a href="https://huggingface.co/Mapika/decider-4b">huggingface.co/Mapika/decider-4b</a> (Apache-2.0)<br>
+  Built by Jacob Garcia's Instinct. This page restates the benchmark's published numbers; cost rows marked est. are the benchmark's own estimates.
+</footer>
+</div>
+<script>
+const RANKED = [
+ {
+  "rank": 1,
+  "name": "Jev 1.13.0 API",
+  "cap": 64.7,
+  "cost": "0.040",
+  "costV": 0.04,
+  "intel": 53.1,
+  "cal": 76.3,
+  "note": "Reference system for the Jev-class limits",
+  "tag": {
+   "cls": "api",
+   "txt": "API"
+  }
+ },
+ {
+  "rank": 2,
+  "name": "Hopper",
+  "cap": 63.5,
+  "cost": "0.024 est.",
+  "costV": 0.024,
+  "intel": 48.0,
+  "cal": 79.1,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 3,
+  "name": "Cygnet",
+  "cap": 62.2,
+  "cost": "0.037 est.",
+  "costV": 0.037,
+  "intel": 49.5,
+  "cal": 74.9,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 4,
+  "name": "decider-4b v2",
+  "cap": 62.2,
+  "cost": "0.020 est.",
+  "costV": 0.02,
+  "intel": 49.4,
+  "cal": 75.0,
+  "note": "",
+  "tag": {
+   "cls": "open",
+   "txt": "open \u00b7 new #1"
+  }
+ },
+ {
+  "rank": 0,
+  "name": "classifier.dev API",
+  "cap": 62.0,
+  "cost": "0.0033 est.",
+  "costV": 0.0033,
+  "intel": 51.6,
+  "cal": 72.4,
+  "note": "Not ranked in the official JevBench Score (honorable mention)",
+  "tag": {
+   "cls": "api",
+   "txt": "API"
+  }
+ },
+ {
+  "rank": 5,
+  "name": "JevK5 v0.2.0",
+  "cap": 61.7,
+  "cost": "0.022 est.",
+  "costV": 0.022,
+  "intel": 48.9,
+  "cal": 74.5,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 6,
+  "name": "ZeroEntropy zerank-2",
+  "cap": 58.9,
+  "cost": "0.047",
+  "costV": 0.047,
+  "intel": 42.1,
+  "cal": 75.8,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 7,
+  "name": "JEV Qwen3.5-9B Base NVFP4",
+  "cap": 57.3,
+  "cost": "0.077 est.",
+  "costV": 0.077,
+  "intel": 46.8,
+  "cal": 67.7,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 8,
+  "name": "Winnow-12B Q8",
+  "cap": 56.6,
+  "cost": "0.037 est.",
+  "costV": 0.037,
+  "intel": 48.3,
+  "cal": 64.8,
+  "note": "",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "rank": 9,
+  "name": "Decision 2B",
+  "cap": 56.4,
+  "cost": "0.018 est.",
+  "costV": 0.018,
+  "intel": 38.8,
+  "cal": 74.1,
+  "note": "",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "rank": 10,
+  "name": "decider-35b-a3b",
+  "cap": 56.2,
+  "cost": "0.067 est.",
+  "costV": 0.067,
+  "intel": 47.2,
+  "cal": 65.3,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 11,
+  "name": "metask-jev-4b",
+  "cap": 55.8,
+  "cost": "0.033 est.",
+  "costV": 0.033,
+  "intel": 44.7,
+  "cal": 66.9,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 12,
+  "name": "SemIf",
+  "cap": 55.6,
+  "cost": "0.022 est.",
+  "costV": 0.022,
+  "intel": 44.4,
+  "cal": 66.8,
+  "note": "",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "rank": 13,
+  "name": "Jev-Omni",
+  "cap": 55.4,
+  "cost": "0.037 est.",
+  "costV": 0.037,
+  "intel": 46.8,
+  "cal": 64.1,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 14,
+  "name": "Jobe Qwen3.5-4B",
+  "cap": 55.1,
+  "cost": "0.022 est.",
+  "costV": 0.022,
+  "intel": 44.1,
+  "cal": 66.1,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 15,
+  "name": "Qwen3-Reranker-4B",
+  "cap": 54.9,
+  "cost": "0.050",
+  "costV": 0.05,
+  "intel": 44.6,
+  "cal": 65.2,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 16,
+  "name": "decision-machine-1 API",
+  "cap": 54.8,
+  "cost": "0.035",
+  "costV": 0.035,
+  "intel": 41.3,
+  "cal": 68.3,
+  "note": "",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "rank": 17,
+  "name": "lev-350m",
+  "cap": 52.7,
+  "cost": "0.0063 est.",
+  "costV": 0.0063,
+  "intel": 34.8,
+  "cal": 70.6,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 18,
+  "name": "Malkuth-4B",
+  "cap": 52.3,
+  "cost": "0.019 est.",
+  "costV": 0.019,
+  "intel": 43.1,
+  "cal": 61.5,
+  "note": "",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "rank": 19,
+  "name": "Decision Fast",
+  "cap": 51.2,
+  "cost": "0.0063 est.",
+  "costV": 0.0063,
+  "intel": 37.1,
+  "cal": 65.3,
+  "note": "",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "rank": 20,
+  "name": "djev",
+  "cap": 51.2,
+  "cost": "0.026",
+  "costV": 0.026,
+  "intel": 47.0,
+  "cal": 55.4,
+  "note": "",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "rank": 21,
+  "name": "OpenSourceJev",
+  "cap": 51.1,
+  "cost": "0.016 est.",
+  "costV": 0.016,
+  "intel": 41.8,
+  "cal": 60.3,
+  "note": "",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "rank": 22,
+  "name": "openJev Verdict 1.4",
+  "cap": 50.7,
+  "cost": "0.0039 est.",
+  "costV": 0.0039,
+  "intel": 29.4,
+  "cal": 72.0,
+  "note": "",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "rank": 23,
+  "name": "Raw Phi-4 mini direct logits",
+  "cap": 50.3,
+  "cost": "0.048 est.",
+  "costV": 0.048,
+  "intel": 41.8,
+  "cal": 58.8,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 24,
+  "name": "OpenJev",
+  "cap": 50.2,
+  "cost": "0.066 est.",
+  "costV": 0.066,
+  "intel": 45.4,
+  "cal": 55.0,
+  "note": "",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "rank": 25,
+  "name": "system-one-open API",
+  "cap": 49.5,
+  "cost": "0.015 est.",
+  "costV": 0.015,
+  "intel": 44.2,
+  "cal": 54.9,
+  "note": "",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "rank": 26,
+  "name": "open-alternative-jev",
+  "cap": 48.6,
+  "cost": "0.022 est.",
+  "costV": 0.022,
+  "intel": 38.6,
+  "cal": 58.7,
+  "note": "",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "rank": 27,
+  "name": "typecastlm",
+  "cap": 48.0,
+  "cost": "0.021 est.",
+  "costV": 0.021,
+  "intel": 34.0,
+  "cal": 62.1,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 28,
+  "name": "Malkuth-2B",
+  "cap": 47.4,
+  "cost": "0.019 est.",
+  "costV": 0.019,
+  "intel": 41.3,
+  "cal": 53.5,
+  "note": "",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "rank": 29,
+  "name": "spark-s1-4b-v6",
+  "cap": 46.3,
+  "cost": "0.025 est.",
+  "costV": 0.025,
+  "intel": 45.1,
+  "cal": 47.6,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 30,
+  "name": "Mixedbread mxbai-rerank-base-v2",
+  "cap": 45.5,
+  "cost": "0.012",
+  "costV": 0.012,
+  "intel": 6.8,
+  "cal": 84.1,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 31,
+  "name": "BAAI bge-reranker-v2-m3",
+  "cap": 44.6,
+  "cost": "0.0077",
+  "costV": 0.0077,
+  "intel": 5.0,
+  "cal": 84.2,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 32,
+  "name": "OpenDecision",
+  "cap": 44.4,
+  "cost": "0.0066 est.",
+  "costV": 0.0066,
+  "intel": 31.8,
+  "cal": 57.1,
+  "note": "",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "rank": 33,
+  "name": "verdict-small",
+  "cap": 42.5,
+  "cost": "0.0013 est.",
+  "costV": 0.0013,
+  "intel": 18.1,
+  "cal": 66.9,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 34,
+  "name": "smalljev semantic-v9",
+  "cap": 42.4,
+  "cost": "0.025 est.",
+  "costV": 0.025,
+  "intel": 25.7,
+  "cal": 59.2,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 35,
+  "name": "JevAct API",
+  "cap": 42.2,
+  "cost": "0.015 est.",
+  "costV": 0.015,
+  "intel": 29.3,
+  "cal": 55.1,
+  "note": "",
+  "tag": {
+   "cls": "api",
+   "txt": "API"
+  }
+ },
+ {
+  "rank": 36,
+  "name": "Alibaba GTE Reranker ModernBERT-base",
+  "cap": 41.9,
+  "cost": "0.010",
+  "costV": 0.01,
+  "intel": 4.8,
+  "cal": 78.9,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 37,
+  "name": "Certo v1",
+  "cap": 41.5,
+  "cost": "0.00097 est.",
+  "costV": 0.00097,
+  "intel": 0.1,
+  "cal": 83.0,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 38,
+  "name": "decider-2b",
+  "cap": 41.0,
+  "cost": "0.020 est.",
+  "costV": 0.02,
+  "intel": 38.5,
+  "cal": 43.5,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 39,
+  "name": "kev 4B",
+  "cap": 40.9,
+  "cost": "0.019 est.",
+  "costV": 0.019,
+  "intel": 42.1,
+  "cal": 39.6,
+  "note": "",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "rank": 40,
+  "name": "GLiNER2.5 multi",
+  "cap": 40.1,
+  "cost": "0.0039 est.",
+  "costV": 0.0039,
+  "intel": 23.1,
+  "cal": 57.2,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 41,
+  "name": "kev 0.5B",
+  "cap": 40.1,
+  "cost": "0.0063 est.",
+  "costV": 0.0063,
+  "intel": 30.5,
+  "cal": 49.7,
+  "note": "",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "rank": 42,
+  "name": "openJev Verdict",
+  "cap": 38.5,
+  "cost": "0.0037 est.",
+  "costV": 0.0037,
+  "intel": 30.0,
+  "cal": 47.0,
+  "note": "",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "rank": 43,
+  "name": "Raw Qwen3 4B Instruct 2507 direct logits",
+  "cap": 37.7,
+  "cost": "0.022 est.",
+  "costV": 0.022,
+  "intel": 46.4,
+  "cal": 29.1,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 44,
+  "name": "GLiNER2.5 small",
+  "cap": 35.6,
+  "cost": "0.0039 est.",
+  "costV": 0.0039,
+  "intel": 20.5,
+  "cal": 50.7,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 45,
+  "name": "CLM-8B",
+  "cap": 31.1,
+  "cost": "0.0052 est.",
+  "costV": 0.0052,
+  "intel": 22.4,
+  "cal": 39.8,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 46,
+  "name": "Raw Qwen3 1.7B direct logits",
+  "cap": 28.8,
+  "cost": "0.015 est.",
+  "costV": 0.015,
+  "intel": 33.2,
+  "cal": 24.3,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 47,
+  "name": "GLiNER2",
+  "cap": 26.3,
+  "cost": "0.0037 est.",
+  "costV": 0.0037,
+  "intel": 27.4,
+  "cal": 25.2,
+  "note": "",
+  "tag": null
+ },
+ {
+  "rank": 48,
+  "name": "Open Jev JSON Canvas",
+  "cap": 24.1,
+  "cost": "0.065 est.",
+  "costV": 0.065,
+  "intel": 48.2,
+  "cal": 0.0,
+  "note": "",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "rank": 49,
+  "name": "Raw Qwen3 0.6B direct logits",
+  "cap": 21.8,
+  "cost": "0.0074 est.",
+  "costV": 0.0074,
+  "intel": 22.8,
+  "cal": 20.7,
+  "note": "",
+  "tag": null
+ }
+];
+const OUTSIDE = [
+ {
+  "name": "GPT-6 Luna (medium) API",
+  "cap": 95.4,
+  "cost": "0.14",
+  "costV": 0.14,
+  "intel": 97.4,
+  "cal": 93.5,
+  "why": "cost 3.4\u00d7 Jev, latency 2.3\u00d7 Jev",
+  "tag": {
+   "cls": "api",
+   "txt": "API"
+  }
+ },
+ {
+  "name": "DeepSeek V4.1 Flash API",
+  "cap": 94.7,
+  "cost": "0.59",
+  "costV": 0.59,
+  "intel": 94.0,
+  "cal": 95.5,
+  "why": "cost 14.9\u00d7 Jev, latency 2.2\u00d7 Jev",
+  "tag": {
+   "cls": "api",
+   "txt": "API"
+  }
+ },
+ {
+  "name": "GPT-6 Luna (low) API",
+  "cap": 93.9,
+  "cost": "0.13",
+  "costV": 0.13,
+  "intel": 95.8,
+  "cal": 92.0,
+  "why": "cost 3.2\u00d7 Jev, latency 2.2\u00d7 Jev",
+  "tag": {
+   "cls": "api",
+   "txt": "API"
+  }
+ },
+ {
+  "name": "GPT-5.6 Luna API",
+  "cap": 90.3,
+  "cost": "0.24",
+  "costV": 0.24,
+  "intel": 93.1,
+  "cal": 87.4,
+  "why": "cost 6.1\u00d7 Jev",
+  "tag": {
+   "cls": "api",
+   "txt": "API"
+  }
+ },
+ {
+  "name": "djev",
+  "cap": 79.7,
+  "cost": "0.27 est.",
+  "costV": 0.27,
+  "intel": 71.6,
+  "cal": 87.8,
+  "why": "cost 6.9\u00d7 Jev",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "name": "Kushal Patil \u2014 Gemma 4 31B IT API",
+  "cap": 69.5,
+  "cost": "0.14",
+  "costV": 0.14,
+  "intel": 59.8,
+  "cal": 79.2,
+  "why": "cost 3.4\u00d7 Jev",
+  "tag": {
+   "cls": "api",
+   "txt": "API"
+  }
+ },
+ {
+  "name": "Qwen3.8 27B API",
+  "cap": 67.0,
+  "cost": "2.67 est.",
+  "costV": 2.67,
+  "intel": 40.4,
+  "cal": 93.6,
+  "why": "cost 66.9\u00d7 Jev, latency 8.8\u00d7 Jev",
+  "tag": {
+   "cls": "api",
+   "txt": "API"
+  }
+ },
+ {
+  "name": "Instinct API",
+  "cap": 64.9,
+  "cost": "0.33 est.",
+  "costV": 0.33,
+  "intel": 51.1,
+  "cal": 78.7,
+  "why": "cost 8.2\u00d7 Jev",
+  "tag": {
+   "cls": "api",
+   "txt": "API"
+  }
+ },
+ {
+  "name": "NInfer Qwen3.8-Flash-Next mixed",
+  "cap": 64.1,
+  "cost": "0.11 est.",
+  "costV": 0.11,
+  "intel": 49.5,
+  "cal": 78.6,
+  "why": "cost 2.7\u00d7 Jev",
+  "tag": null
+ },
+ {
+  "name": "NInfer Qwen3.8-27B NVFP4",
+  "cap": 63.7,
+  "cost": "0.14 est.",
+  "costV": 0.14,
+  "intel": 51.5,
+  "cal": 76.0,
+  "why": "cost 3.6\u00d7 Jev",
+  "tag": null
+ },
+ {
+  "name": "SimpleJev Qwen3.8-27B API",
+  "cap": 63.0,
+  "cost": "0.10 est.",
+  "costV": 0.1,
+  "intel": 51.6,
+  "cal": 74.5,
+  "why": "cost 2.6\u00d7 Jev, latency 3.1\u00d7 Jev",
+  "tag": {
+   "cls": "api",
+   "txt": "API"
+  }
+ },
+ {
+  "name": "JevOne",
+  "cap": 62.6,
+  "cost": "0.14 est.",
+  "costV": 0.14,
+  "intel": 47.6,
+  "cal": 77.6,
+  "why": "cost 3.4\u00d7 Jev",
+  "tag": null
+ },
+ {
+  "name": "reflex-27b",
+  "cap": 61.8,
+  "cost": "0.18 est.",
+  "costV": 0.18,
+  "intel": 46.4,
+  "cal": 77.2,
+  "why": "cost 4.5\u00d7 Jev, latency 6.0\u00d7 Jev",
+  "tag": null
+ },
+ {
+  "name": "swanOne",
+  "cap": 61.8,
+  "cost": "0.11 est.",
+  "costV": 0.11,
+  "intel": 52.6,
+  "cal": 71.0,
+  "why": "cost 2.8\u00d7 Jev",
+  "tag": null
+ },
+ {
+  "name": "LitJev",
+  "cap": 61.4,
+  "cost": "0.16 est.",
+  "costV": 0.16,
+  "intel": 46.3,
+  "cal": 76.6,
+  "why": "cost 4.1\u00d7 Jev, latency 6.4\u00d7 Jev",
+  "tag": null
+ },
+ {
+  "name": "openjev-sglang API",
+  "cap": 59.3,
+  "cost": "0.13 est.",
+  "costV": 0.13,
+  "intel": 49.4,
+  "cal": 69.2,
+  "why": "cost 3.3\u00d7 Jev, latency 2.1\u00d7 Jev",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "name": "NInfer Qwen3.8-27B NVFP4",
+  "cap": 59.3,
+  "cost": "0.14 est.",
+  "costV": 0.14,
+  "intel": 51.5,
+  "cal": 67.2,
+  "why": "cost 3.6\u00d7 Jev",
+  "tag": null
+ },
+ {
+  "name": "jqv",
+  "cap": 59.0,
+  "cost": "0.056 est.",
+  "costV": 0.056,
+  "intel": 46.4,
+  "cal": 71.6,
+  "why": "latency 2.5\u00d7 Jev",
+  "tag": null
+ },
+ {
+  "name": "reflex 4B",
+  "cap": 58.9,
+  "cost": "0.022 est.",
+  "costV": 0.022,
+  "intel": 47.5,
+  "cal": 70.4,
+  "why": "latency 5.7\u00d7 Jev",
+  "tag": null
+ },
+ {
+  "name": "local-jev Qwen3.5-4B",
+  "cap": 58.9,
+  "cost": "0.030 est.",
+  "costV": 0.03,
+  "intel": 44.4,
+  "cal": 73.3,
+  "why": "latency 2.4\u00d7 Jev",
+  "tag": null
+ },
+ {
+  "name": "OpenJev",
+  "cap": 58.1,
+  "cost": "0.25 est.",
+  "costV": 0.25,
+  "intel": 58.1,
+  "cal": 58.1,
+  "why": "cost 6.4\u00d7 Jev",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "name": "Gemini 3.1 Flash-Lite API",
+  "cap": 56.9,
+  "cost": "0.26",
+  "costV": 0.26,
+  "intel": 54.5,
+  "cal": 59.3,
+  "why": "cost 6.6\u00d7 Jev",
+  "tag": {
+   "cls": "api",
+   "txt": "API"
+  }
+ },
+ {
+  "name": "Standard One 8B",
+  "cap": 56.0,
+  "cost": "0.10 est.",
+  "costV": 0.1,
+  "intel": 46.2,
+  "cal": 65.9,
+  "why": "cost 2.6\u00d7 Jev",
+  "tag": null
+ },
+ {
+  "name": "Von",
+  "cap": 55.1,
+  "cost": "0.0055 est.",
+  "costV": 0.0055,
+  "intel": 34.5,
+  "cal": 75.7,
+  "why": "Speed below the 2\u00d7 latency line",
+  "tag": null
+ },
+ {
+  "name": "jev-local",
+  "cap": 54.7,
+  "cost": "0.077 est.",
+  "costV": 0.077,
+  "intel": 45.2,
+  "cal": 64.2,
+  "why": "latency 3.4\u00d7 Jev",
+  "tag": null
+ },
+ {
+  "name": "Qwen3.5-9B Jev-like data-mix v2",
+  "cap": 54.4,
+  "cost": "0.083 est.",
+  "costV": 0.083,
+  "intel": 47.4,
+  "cal": 61.3,
+  "why": "cost 2.1\u00d7 Jev",
+  "tag": null
+ },
+ {
+  "name": "Open-Jev 9B",
+  "cap": 53.0,
+  "cost": "0.25 est.",
+  "costV": 0.25,
+  "intel": 44.2,
+  "cal": 61.8,
+  "why": "cost 6.2\u00d7 Jev, latency 2.5\u00d7 Jev",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "name": "SimpleJev Qwen3.6-35B-A3B API",
+  "cap": 52.8,
+  "cost": "0.12 est.",
+  "costV": 0.12,
+  "intel": 45.7,
+  "cal": 59.8,
+  "why": "cost 2.9\u00d7 Jev, latency 2.6\u00d7 Jev",
+  "tag": {
+   "cls": "api",
+   "txt": "API"
+  }
+ },
+ {
+  "name": "jeff",
+  "cap": 52.3,
+  "cost": "0.0060 est.",
+  "costV": 0.006,
+  "intel": 36.8,
+  "cal": 67.9,
+  "why": "latency 3.1\u00d7 Jev",
+  "tag": null
+ },
+ {
+  "name": "Bespoke Nimble 9B",
+  "cap": 51.4,
+  "cost": "0.17 est.",
+  "costV": 0.17,
+  "intel": 46.3,
+  "cal": 56.4,
+  "why": "cost 4.2\u00d7 Jev",
+  "tag": null
+ },
+ {
+  "name": "Laya",
+  "cap": 49.9,
+  "cost": "0.0029 est.",
+  "costV": 0.0029,
+  "intel": 36.1,
+  "cal": 63.7,
+  "why": "latency 2.6\u00d7 Jev",
+  "tag": null
+ },
+ {
+  "name": "Open-Jev 2B",
+  "cap": 48.8,
+  "cost": "0.25 est.",
+  "costV": 0.25,
+  "intel": 42.3,
+  "cal": 55.3,
+  "why": "cost 6.2\u00d7 Jev, latency 2.3\u00d7 Jev",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "name": "Qwen3.5-0.8B Decision Model",
+  "cap": 48.2,
+  "cost": "0.0065 est.",
+  "costV": 0.0065,
+  "intel": 28.1,
+  "cal": 68.2,
+  "why": "latency 22.1\u00d7 Jev",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "name": "open-jev-deberta-v3-large",
+  "cap": 46.1,
+  "cost": "0.0073 est.",
+  "costV": 0.0073,
+  "intel": 25.6,
+  "cal": 66.6,
+  "why": "latency 5.6\u00d7 Jev",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "name": "kev 0.6B",
+  "cap": 42.1,
+  "cost": "0.0063 est.",
+  "costV": 0.0063,
+  "intel": 34.2,
+  "cal": 50.0,
+  "why": "latency 2.0\u00d7 Jev",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "name": "kev 8B",
+  "cap": 41.0,
+  "cost": "0.073 est.",
+  "costV": 0.073,
+  "intel": 41.8,
+  "cal": 40.2,
+  "why": "latency 2.0\u00d7 Jev",
+  "tag": {
+   "cls": "open",
+   "txt": "open"
+  }
+ },
+ {
+  "name": "system-one",
+  "cap": 38.2,
+  "cost": "0.089 est.",
+  "costV": 0.089,
+  "intel": 43.6,
+  "cal": 32.8,
+  "why": "cost 2.2\u00d7 Jev",
+  "tag": null
+ },
+ {
+  "name": "SimpleJev",
+  "cap": 35.3,
+  "cost": "0.011 est.",
+  "costV": 0.011,
+  "intel": 21.5,
+  "cal": 49.1,
+  "why": "latency 12.5\u00d7 Jev",
+  "tag": null
+ },
+ {
+  "name": "Raw Qwen3 8B direct logits",
+  "cap": 34.9,
+  "cost": "0.087 est.",
+  "costV": 0.087,
+  "intel": 45.7,
+  "cal": 24.1,
+  "why": "cost 2.2\u00d7 Jev",
+  "tag": null
+ },
+ {
+  "name": "GLiNER2 large",
+  "cap": 28.0,
+  "cost": "0.0077 est.",
+  "costV": 0.0077,
+  "intel": 31.1,
+  "cal": 24.8,
+  "why": "latency 3.6\u00d7 Jev",
+  "tag": null
+ },
+ {
+  "name": "Mirror",
+  "cap": 19.8,
+  "cost": "0.0077 est.",
+  "costV": 0.0077,
+  "intel": 13.6,
+  "cal": 26.0,
+  "why": "latency 2.8\u00d7 Jev",
+  "tag": null
+ }
+];
+const $=s=>document.querySelector(s);
+let q='', sortK='cap';
+function capBar(v){return `<span class="cap-num">${v.toFixed(1)}</span> <span class="cap-bar"><span class="cap-fill" style="width:${v}%"></span></span>`}
+function tag(t){return t?`<span class="tag ${t.cls}">${t.txt}</span>`:''}
+function render(){
+  let rows=RANKED.filter(r=>!q||r.name.toLowerCase().includes(q));
+  rows=[...rows].sort((a,b)=>sortK==='cost'?a.costV-b.costV:b[sortK]-a[sortK]);
+  $('#count').textContent=rows.length+' systems';
+  $('#rows').innerHTML=rows.map(r=>`<tr${r.rank===4?' class="first"':''}>
+    <td class="rank">${r.rank||"\u2013"}</td>
+    <td class="name">${r.name}${tag(r.tag)}</td>
+    <td>${capBar(r.cap)}</td>
+    <td class="cost">$${r.cost}</td><td class="cost">${r.intel.toFixed(1)}</td><td class="cost">${r.cal.toFixed(1)}</td></tr>`).join('');
+  $('#count2').textContent=OUTSIDE.length+' systems';
+  $('#rows2').innerHTML=OUTSIDE.map(r=>`<tr><td></td><td class="name">${r.name}${tag(r.tag)}</td><td>${capBar(r.cap)}</td><td class="cost">$${r.cost}</td><td class="cost">${r.why}</td></tr>`).join('');
+}
+$('#q').oninput=e=>{q=e.target.value.toLowerCase();render()};
+$('#sort').onchange=e=>{sortK=e.target.value;render()};
+document.querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(k!=='name'&&k!=='rank'){$('#sort').value=k;sortK=k;render()}});
+render();
+</script>
+</body>
+</html>
